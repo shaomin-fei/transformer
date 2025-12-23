@@ -15,14 +15,13 @@ from pathlib import Path
 
 from tqdm import tqdm
 
-from torch.utils.data import DataLoader, dataloader, random_split
+from torch.utils.data import DataLoader, random_split
 from torch.utils.tensorboard import SummaryWriter
 
-from config import get_weights_file_path, get_config
-from dataset import BilingualDataset, casual_mask
-from model import Encoder, build_transformer
+from original.config import get_weights_file_path
+from original.dataset import BilingualDataset, casual_mask
+from original.model import build_transformer
 
-import warnings
 
 
 # Standard special token IDs - these should be consistent across all tokenizers
@@ -53,7 +52,7 @@ def greedy_decode(model, source, source_mask, tokenizer_src, tokenizer_tgt, max_
         decoder_input=torch.cat(
             [decoder_input,torch.empty(1,1).type_as(source).fill_(next_word.item()).to(device)],
             dim=1)
-        if next_word==eos_idx:
+        if next_word.item()==eos_idx:
             break
     return decoder_input.squeeze(0)
 
@@ -155,13 +154,14 @@ def get_model(config, vocab__src_len,vocab_tgt_len):
     return model
 
 def train_model(config):
-    device=torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device=torch.device('cuda' if torch.cuda.is_available() else 'mps' if torch.mps.is_available()  else  'cpu')
     print(f"Using device:{device}")
 
     Path(config['model_folder']).mkdir(parents=True,exist_ok=True)
 
     train_dataloader, val_dataloader, tokenizer_src, tokenizer_tgt=get_ds(config)
     model=get_model(config,tokenizer_src.get_vocab_size(),tokenizer_tgt.get_vocab_size())
+    model.to(device)
     
     # tensorboard
     writer=SummaryWriter(config['experiment_name'])
@@ -222,7 +222,7 @@ def train_model(config):
             'global_step':global_step,
             },model_filename)
 
-if __name__=='__main__':
-    warnings.filterwarnings("ignore")
-    config=get_config()
-    train_model(config)
+# if __name__=='__main__':
+#     warnings.filterwarnings("ignore")
+#     config=get_config()
+#     train_model(config)

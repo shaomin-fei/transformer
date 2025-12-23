@@ -239,8 +239,10 @@ def build_transformer(src_vocab_size:int, tgt_vocab_size:int, src_seq_len:int, t
         decoder_blocks.append(DecoderBlock(decoder_self_attention_block, decoder_cross_attention_block, decoder_feed_forward_block, dropout))
 
     # create encoder and decoder
-    encoder=Encoder(encoder_blocks)
-    decoder=Decoder(decoder_blocks)
+    # must be wrapped by ModuleList,otherwise torch can't recursivly set the deices for them
+    # if we only add model.to(device) on the top level
+    encoder=Encoder(nn.ModuleList(encoder_blocks))
+    decoder=Decoder(nn.ModuleList(decoder_blocks))
 
     projection_layer=ProjectionLayer(d_model, tgt_vocab_size)
     

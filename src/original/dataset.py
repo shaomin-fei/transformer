@@ -5,7 +5,6 @@ if TYPE_CHECKING:
     from tokenizers import Encoding  # Import Encoding type for better IDE autocomplete
 
 import torch
-import torch.nn as nn
 from torch.utils.data import Dataset
 
 class BilingualDataset(Dataset):
